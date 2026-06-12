@@ -1,0 +1,10 @@
+node_modules
+.git
+.next
+dist
+coverage
+*.log
+.vscode
+.pnpm-store
+apps/web
+README.md

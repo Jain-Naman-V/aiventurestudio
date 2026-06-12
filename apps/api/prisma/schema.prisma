@@ -1,0 +1,654 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  passwordHash  String?
+  skills        String[]
+  budget        Int?
+  availableTime String?       @map("available_time")
+  goal          String?
+  experienceLevel String?     @map("experience_level")
+  industryInterest String?    @map("industry_interest")
+  riskAppetite  String?       @map("risk_appetite")
+  businessType  String?       @map("business_type")
+  revenueGoal   String?       @map("revenue_goal")
+  teamSize      String?       @map("team_size")
+  location      String?
+  createdAt     DateTime      @default(now()) @map("created_at")
+  opportunities Opportunity[]
+  chats         Chat[]
+
+  @@map("users")
+}
+
+model Opportunity {
+  id               String   @id @default(cuid())
+  userId           String   @map("user_id")
+  idea             String
+  description      String
+  demandScore      Int      @map("demand_score")
+  competitionScore Int      @map("competition_score")
+  revenueScore     Int      @map("revenue_score")
+  score            Int
+  createdAt        DateTime @default(now()) @map("created_at")
+  reports          Report[]
+  research         ResearchData?
+  competitors      Competitor[]
+  validation       MarketValidation?
+  gaps             GapAnalysis[]
+  founderFit       FounderFit?
+  chats            Chat[]
+  changeRequests   ChangeRequest[]
+  reportVersions   ReportVersion[]
+  startupBlueprint StartupBlueprint?
+  blueprintApprovals BlueprintApproval[]
+  blueprintVersions BlueprintVersion[]
+  prds             PRD[]
+  userStories      UserStory[]
+  screenPlans      ScreenPlan[]
+  databaseSchemas  DatabaseSchema[]
+  apiDesigns       ApiDesign[]
+  architecturePlans ArchitecturePlan[]
+  sprintPlans      SprintPlan[]
+  buildWorkspace   BuildWorkspace?
+  repositoryStructures RepositoryStructure[]
+  frontendArchitectures FrontendArchitecture[]
+  backendArchitectures BackendArchitecture[]
+  databaseMigrationPlans DatabaseMigrationPlan[]
+  buildModules     BuildModule[]
+  developmentTasks DevelopmentTask[]
+  codexPrompts     CodexPrompt[]
+  dependencyGraphs DependencyGraph[]
+  promptVersions   PromptVersion[]
+  buildProgresses  BuildProgress[]
+  generatedModules GeneratedModule[]
+  buildVersions    BuildVersion[]
+  componentVersions ComponentVersion[]
+  previewDeployments PreviewDeployment[]
+  feedback         Feedback[]
+  qaReports        QAReport[]
+  buildArtifacts   BuildArtifact[]
+  repositoryState  RepositoryState?
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("opportunities")
+}
+
+model Chat {
+  id            String        @id @default(cuid())
+  opportunityId String        @map("opportunity_id")
+  userId        String        @map("user_id")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  opportunity   Opportunity   @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages      ChatMessage[]
+
+  @@unique([opportunityId, userId])
+  @@index([userId])
+  @@map("chats")
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  chatId    String   @map("chat_id")
+  role      String
+  content   String
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId])
+  @@map("chat_messages")
+}
+
+model ChangeRequest {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  changesJson   Json        @map("changes_json")
+  status        String      @default("pending")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@map("change_requests")
+}
+
+model ReportVersion {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  versionNumber Int         @map("version_number")
+  snapshotJson  Json        @map("snapshot_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId, versionNumber])
+  @@index([opportunityId])
+  @@map("report_versions")
+}
+
+model StartupBlueprint {
+  id                String      @id @default(cuid())
+  opportunityId     String      @unique @map("opportunity_id")
+  summaryJson       Json        @map("summary_json")
+  approvedBlueprint Json?       @map("approved_blueprint")
+  locked            Boolean     @default(false)
+  lockedAt          DateTime?   @map("locked_at")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+  opportunity       Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@map("startup_blueprints")
+}
+
+model BlueprintApproval {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  section       String
+  approved      Boolean     @default(false)
+  approvedAt    DateTime?   @map("approved_at")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId, section])
+  @@index([opportunityId])
+  @@map("blueprint_approvals")
+}
+
+model BlueprintVersion {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  type          String
+  snapshot      Json
+  createdAt     DateTime    @default(now()) @map("created_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId, type])
+  @@map("blueprint_versions")
+}
+
+model PRD {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("prds")
+}
+
+model UserStory {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("user_stories")
+}
+
+model ScreenPlan {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("screen_plans")
+}
+
+model DatabaseSchema {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("database_schemas")
+}
+
+model ApiDesign {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("api_designs")
+}
+
+model ArchitecturePlan {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("architecture_plans")
+}
+
+model SprintPlan {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("sprint_plans")
+}
+
+model BuildWorkspace {
+  id            String      @id @default(cuid())
+  opportunityId String      @unique @map("opportunity_id")
+  knowledgeBase Json        @map("knowledge_base")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@map("build_workspaces")
+}
+
+model RepositoryStructure {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("repository_structures")
+}
+
+model FrontendArchitecture {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("frontend_architectures")
+}
+
+model BackendArchitecture {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("backend_architectures")
+}
+
+model DatabaseMigrationPlan {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("database_migration_plans")
+}
+
+model BuildModule {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  name          String
+  contentJson   Json        @map("content_json")
+  status        String      @default("planned")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  tasks         DevelopmentTask[]
+  prompts       CodexPrompt[]
+  generatedModules GeneratedModule[]
+  moduleState   ModuleState?
+
+  @@unique([opportunityId, name])
+  @@index([opportunityId])
+  @@map("build_modules")
+}
+
+model DevelopmentTask {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  moduleId      String?     @map("module_id")
+  title         String
+  contentJson   Json        @map("content_json")
+  status        String      @default("todo")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  module        BuildModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+
+  @@index([opportunityId])
+  @@index([moduleId])
+  @@map("development_tasks")
+}
+
+model CodexPrompt {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  moduleId      String?     @map("module_id")
+  title         String
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  module        BuildModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+
+  @@index([opportunityId])
+  @@index([moduleId])
+  @@map("codex_prompts")
+}
+
+model DependencyGraph {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId])
+  @@map("dependency_graphs")
+}
+
+model PromptVersion {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  promptId      String?     @map("prompt_id")
+  title         String
+  snapshot      Json
+  createdAt     DateTime    @default(now()) @map("created_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@index([promptId])
+  @@map("prompt_versions")
+}
+
+model BuildProgress {
+  id            String      @id @default(cuid())
+  opportunityId String      @unique @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@map("build_progress")
+}
+
+model GeneratedModule {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  buildModuleId String      @map("build_module_id")
+  name          String
+  status        String      @default("draft")
+  packageJson   Json        @map("package_json")
+  frontendCode  Json        @map("frontend_code")
+  backendCode   Json        @map("backend_code")
+  databaseChanges Json      @map("database_changes")
+  tests         Json
+  docs          Json
+  deploymentAssets Json     @map("deployment_assets")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  buildModule   BuildModule @relation(fields: [buildModuleId], references: [id], onDelete: Cascade)
+  versions      BuildVersion[]
+  components    ComponentVersion[]
+  previews      PreviewDeployment[]
+  feedback      Feedback[]
+  qaReports     QAReport[]
+  artifacts     BuildArtifact[]
+  moduleState   ModuleState?
+
+  @@unique([buildModuleId])
+  @@index([opportunityId])
+  @@map("generated_modules")
+}
+
+model BuildVersion {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  generatedModuleId String? @map("generated_module_id")
+  versionNumber Int        @map("version_number")
+  snapshotJson  Json       @map("snapshot_json")
+  previewUrl    String?    @map("preview_url")
+  qaReportJson  Json?      @map("qa_report_json")
+  feedbackJson  Json?      @map("feedback_json")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  generatedModule GeneratedModule? @relation(fields: [generatedModuleId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId, versionNumber])
+  @@index([generatedModuleId])
+  @@map("build_versions")
+}
+
+model ComponentVersion {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  generatedModuleId String  @map("generated_module_id")
+  componentName String      @map("component_name")
+  filePath      String      @map("file_path")
+  content       String
+  versionNumber Int        @map("version_number")
+  feedbackJson  Json?      @map("feedback_json")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  generatedModule GeneratedModule @relation(fields: [generatedModuleId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@index([generatedModuleId])
+  @@map("component_versions")
+}
+
+model PreviewDeployment {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  generatedModuleId String  @map("generated_module_id")
+  previewUrl    String      @map("preview_url")
+  buildStatus   String      @map("build_status")
+  deploymentLogs Json       @map("deployment_logs")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  generatedModule GeneratedModule @relation(fields: [generatedModuleId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@index([generatedModuleId])
+  @@map("preview_deployments")
+}
+
+model Feedback {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  generatedModuleId String  @map("generated_module_id")
+  message       String
+  impactJson    Json        @map("impact_json")
+  status        String      @default("open")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  generatedModule GeneratedModule @relation(fields: [generatedModuleId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@index([generatedModuleId])
+  @@map("feedback")
+}
+
+model QAReport {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  generatedModuleId String  @map("generated_module_id")
+  passed        Boolean
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  generatedModule GeneratedModule @relation(fields: [generatedModuleId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@index([generatedModuleId])
+  @@map("qa_reports")
+}
+
+model BuildArtifact {
+  id            String      @id @default(cuid())
+  opportunityId String      @map("opportunity_id")
+  generatedModuleId String  @map("generated_module_id")
+  type          String
+  path          String
+  content       String
+  metadata      Json?
+  createdAt     DateTime    @default(now()) @map("created_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  generatedModule GeneratedModule @relation(fields: [generatedModuleId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@index([generatedModuleId])
+  @@map("build_artifacts")
+}
+
+model RepositoryState {
+  id            String      @id @default(cuid())
+  opportunityId String      @unique @map("opportunity_id")
+  contentJson   Json        @map("content_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@map("repository_states")
+}
+
+model ModuleState {
+  id            String      @id @default(cuid())
+  buildModuleId String      @unique @map("build_module_id")
+  generatedModuleId String? @unique @map("generated_module_id")
+  status        String      @default("not_started")
+  progressJson  Json       @map("progress_json")
+  approvedAt    DateTime?  @map("approved_at")
+  mergedAt      DateTime?  @map("merged_at")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  buildModule   BuildModule @relation(fields: [buildModuleId], references: [id], onDelete: Cascade)
+  generatedModule GeneratedModule? @relation(fields: [generatedModuleId], references: [id], onDelete: SetNull)
+
+  @@map("module_states")
+}
+
+model ResearchData {
+  id             String      @id @default(cuid())
+  opportunityId  String      @unique @map("opportunity_id")
+  marketSummary  String      @map("market_summary")
+  painPoints     String[]    @map("pain_points")
+  trends         String[]
+  sources        Json
+  createdAt      DateTime    @default(now()) @map("created_at")
+  opportunity    Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@map("research_data")
+}
+
+model Competitor {
+  id              String      @id @default(cuid())
+  opportunityId   String      @map("opportunity_id")
+  name            String
+  website         String
+  description     String
+  strengths       String[]
+  weaknesses      String[]
+  targetAudience  String      @map("target_audience")
+  pricingModel    String      @map("pricing_model")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  opportunity     Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@map("competitors")
+}
+
+model MarketValidation {
+  id                 String      @id @default(cuid())
+  opportunityId      String      @unique @map("opportunity_id")
+  marketScore        Int         @map("market_score")
+  growthScore        Int         @map("growth_score")
+  competitionScore   Int         @map("competition_score")
+  validationSummary  String      @map("validation_summary")
+  evidence           String[]
+  createdAt          DateTime    @default(now()) @map("created_at")
+  opportunity        Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@map("market_validations")
+}
+
+model GapAnalysis {
+  id               String      @id @default(cuid())
+  opportunityId    String      @map("opportunity_id")
+  title            String
+  description      String
+  opportunityLevel String      @map("opportunity_level")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  opportunity      Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@map("gap_analyses")
+}
+
+model FounderFit {
+  id             String      @id @default(cuid())
+  opportunityId  String      @unique @map("opportunity_id")
+  fitScore       Int         @map("fit_score")
+  strengths      String[]
+  risks          String[]
+  recommendation String
+  createdAt      DateTime    @default(now()) @map("created_at")
+  opportunity    Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@map("founder_fits")
+}
+
+model Report {
+  id              String      @id @default(cuid())
+  opportunityId   String      @map("opportunity_id")
+  ceoReport       Json        @map("ceo_report")
+  ctoReport       Json        @map("cto_report")
+  marketingReport Json        @map("marketing_report")
+  financeReport   Json        @map("finance_report")
+  roadmap         Json
+  createdAt       DateTime    @default(now()) @map("created_at")
+  opportunity     Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@map("reports")
+}

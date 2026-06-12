@@ -1,0 +1,19 @@
+{
+  "name": "ai-venture-studio",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "dev": "corepack pnpm --parallel --filter @aivs/api --filter @aivs/web dev",
+    "build": "corepack pnpm -r build",
+    "lint": "corepack pnpm -r lint",
+    "typecheck": "corepack pnpm -r typecheck",
+    "prisma:generate": "corepack pnpm --filter @aivs/api prisma:generate",
+    "db:migrate": "corepack pnpm --filter @aivs/api db:migrate",
+    "start": "node apps/api/dist/main.js",
+    "postinstall": "corepack pnpm --filter @aivs/shared build && corepack pnpm --filter @aivs/api prisma:generate"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}
